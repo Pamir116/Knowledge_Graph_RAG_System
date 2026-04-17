@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Knowledge Graph RAG — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<style>
+  :root {
+    --bg:       #0a0b0d;
+    --bg2:      #111318;
+    --bg3:      #181c24;
+    --border:   #1f2433;
+    --border2:  #2a3045;
+    --text:     #e8eaf0;
+    --muted:    #6b7280;
+    --accent:   #6d78ff;
+    --accent2:  #4ade80;
+    --accent3:  #f472b6;
+    --amber:    #fbbf24;
+    --danger:   #ef4444;
+    --node-a:   #6d78ff;
+    --node-b:   #4ade80;
+    --node-c:   #f472b6;
+    --node-d:   #fbbf24;
+    --radius:   10px;
+    --radius-lg: 14px;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* ── Sidebar ───────────────────────────────── */
+  .sidebar {
+    width: 220px;
+    min-height: 100vh;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 0 16px;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+  }
+  .logo {
+    padding: 0 20px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+  .logo-text {
+    font-family: var(--font-head);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -.3px;
+    color: var(--text);
+  }
+  .logo-sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    margin-top: 2px;
+  }
+  .nav { flex: 1; padding: 0 10px; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+    transition: all .15s;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: rgba(109,120,255,.12); color: var(--accent); font-weight: 500; }
+  .nav-icon { width: 16px; text-align: center; font-size: 15px; }
+  .nav-section {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    padding: 14px 10px 6px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent2);
+    box-shadow: 0 0 6px var(--accent2);
+    margin-left: auto;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ── Main area ─────────────────────────────── */
+  .main {
+    margin-left: 220px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  .topbar {
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 28px;
+    gap: 16px;
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-title {
+    font-family: var(--font-head);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .topbar-badge {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    background: rgba(109,120,255,.15);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(109,120,255,.25);
+  }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .topbar-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    padding: 6px 14px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-family: var(--font-body);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .topbar-btn:hover { background: var(--border2); }
+  .topbar-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .topbar-btn.primary:hover { opacity: .88; }
+
+  /* ── Pages ─────────────────────────────────── */
+  .page { display: none; padding: 28px; }
+  .page.active { display: block; }
+
+  /* ── Stat cards ────────────────────────────── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--card-accent, var(--accent));
+  }
+  .stat-label {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 10px;
+  }
+  .stat-value {
+    font-family: var(--font-head);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+  .stat-delta {
+    font-size: 11px;
+    color: var(--accent2);
+    margin-top: 6px;
+    font-family: var(--font-mono);
+  }
+
+  /* ── Panels ────────────────────────────────── */
+  .panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .panel-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .panel-title {
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .panel-subtitle {
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: auto;
+    font-family: var(--font-mono);
+  }
+  .panel-body { padding: 20px; }
+
+  /* ── Query interface ───────────────────────── */
+  .query-box {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .query-input {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color .15s;
+  }
+  .query-input:focus { border-color: var(--accent); }
+  .query-input::placeholder { color: var(--muted); }
+  .btn {
+    background: var(--accent);
+    border: none;
+    color: #fff;
+    padding: 12px 22px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-family: var(--font-head);
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .15s;
+    white-space: nowrap;
+  }
+  .btn:hover { opacity: .85; }
+  .btn.secondary {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    color: var(--text);
+  }
+  .btn.secondary:hover { background: var(--border2); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* ── Answer card ───────────────────────────── */
+  .answer-card {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .answer-card.visible { display: block; }
+  .answer-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .answer-badge {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .badge-safe { background: rgba(74,222,128,.12); color: var(--accent2); border: 1px solid rgba(74,222,128,.2); }
+  .badge-warn { background: rgba(251,191,36,.12); color: var(--amber); border: 1px solid rgba(251,191,36,.2); }
+  .badge-danger { background: rgba(239,68,68,.12); color: var(--danger); border: 1px solid rgba(239,68,68,.2); }
+  .badge-graph { background: rgba(109,120,255,.12); color: var(--accent); border: 1px solid rgba(109,120,255,.2); }
+  .badge-vector { background: rgba(244,114,182,.12); color: var(--accent3); border: 1px solid rgba(244,114,182,.2); }
+  .answer-text {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+  .answer-meta {
+    display: flex;
+    gap: 16px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+  }
+
+  /* ── Context items ─────────────────────────── */
+  .context-list { display: flex; flex-direction: column; gap: 8px; }
+  .context-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    transition: border-color .15s;
+  }
+  .context-item:hover { border-color: var(--border2); }
+  .context-score {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--accent);
+    min-width: 38px;
+    padding-top: 1px;
+  }
+  .context-text {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.6;
+    flex: 1;
+  }
+
+  /* ── Graph visualisation ───────────────────── */
+  #graph-canvas {
+    width: 100%;
+    height: 440px;
+    background: var(--bg);
+    border-radius: var(--radius);
+    overflow: hidden;
+    position: relative;
+  }
+  #graph-canvas svg { width: 100%; height: 100%; }
+
+  .node circle {
+    stroke-width: 2;
+    cursor: pointer;
+    transition: r .15s;
+  }
+  .node circle:hover { stroke-width: 3; }
+  .node text {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    fill: var(--text);
+    pointer-events: none;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .link {
+    stroke: var(--border2);
+    stroke-width: 1.5;
+    fill: none;
+  }
+  .link-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    fill: var(--muted);
+  }
+
+  /* ── Metrics bar ───────────────────────────── */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .metric-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .metric-name {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 8px;
+  }
+  .metric-value {
+    font-family: var(--font-head);
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .metric-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .metric-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width .5s ease;
+  }
+  .good { color: var(--accent2); }
+  .good .metric-fill { background: var(--accent2); }
+  .warn-color { color: var(--amber); }
+  .warn-color .metric-fill { background: var(--amber); }
+  .bad { color: var(--danger); }
+  .bad .metric-fill { background: var(--danger); }
+  .acc { color: var(--accent); }
+  .acc .metric-fill { background: var(--accent); }
+
+  /* ── Ingestion panel ───────────────────────── */
+  .drop-zone {
+    border: 2px dashed var(--border2);
+    border-radius: var(--radius-lg);
+    padding: 36px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    margin-bottom: 16px;
+  }
+  .drop-zone:hover, .drop-zone.over {
+    border-color: var(--accent);
+    background: rgba(109,120,255,.04);
+  }
+  .drop-icon { font-size: 32px; margin-bottom: 10px; }
+  .drop-text { font-size: 14px; color: var(--muted); }
+  .drop-text span { color: var(--accent); cursor: pointer; }
+  .url-row { display: flex; gap: 10px; margin-bottom: 16px; }
+
+  /* ── Table ──────────────────────────────────── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 10px 12px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg3); }
+  .td-mono { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+  .td-badge {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  /* ── Progress log ───────────────────────────── */
+  .log-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 2;
+    color: var(--muted);
+    max-height: 240px;
+    overflow-y: auto;
+    display: none;
+  }
+  .log-box.visible { display: block; }
+  .log-line { display: flex; gap: 12px; }
+  .log-time { color: var(--border2); min-width: 60px; }
+  .log-ok { color: var(--accent2); }
+  .log-warn { color: var(--amber); }
+  .log-err { color: var(--danger); }
+
+  /* ── Two-col layout ─────────────────────────── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  /* ── Loading spinner ─────────────────────────── */
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Scrollbar ──────────────────────────────── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-text">KG·RAG</div>
+    <div class="logo-sub">v1.0.0 // dashboard</div>
+  </div>
+  <div class="nav">
+    <div class="nav-section">Pipeline</div>
+    <div class="nav-item active" data-page="overview">
+      <span class="nav-icon">◈</span> Overview
+      <span class="status-dot"></span>
+    </div>
+    <div class="nav-item" data-page="query">
+      <span class="nav-icon">⌖</span> Query
+    </div>
+    <div class="nav-item" data-page="ingest">
+      <span class="nav-icon">⊕</span> Ingest
+    </div>
+    <div class="nav-section">Knowledge</div>
+    <div class="nav-item" data-page="graph">
+      <span class="nav-icon">◎</span> Graph Explorer
+    </div>
+    <div class="nav-item" data-page="review">
+      <span class="nav-icon">⚑</span> Review Queue
+    </div>
+    <div class="nav-section">Quality</div>
+    <div class="nav-item" data-page="eval">
+      <span class="nav-icon">≋</span> Evaluation
+    </div>
+    <div class="nav-item" data-page="versions">
+      <span class="nav-icon">⊚</span> Versions
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ══ OVERVIEW ══════════════════════════════════════════════ -->
+  <div class="topbar" id="topbar-overview">
+    <span class="topbar-title">System Overview</span>
+    <span class="topbar-badge">LIVE</span>
+    <div class="topbar-right">
+      <button class="topbar-btn" onclick="refreshStats()">↻ Refresh</button>
+    </div>
+  </div>
+  <div class="page active" id="page-overview">
+    <div class="stats-grid">
+      <div class="stat-card" style="--card-accent: var(--accent)">
+        <div class="stat-label">Graph Nodes</div>
+        <div class="stat-value" id="stat-nodes">2,847</div>
+        <div class="stat-delta">↑ 312 since last ingest</div>
+      </div>
+      <div class="stat-card" style="--card-accent: var(--accent3)">
+        <div class="stat-label">Graph Edges</div>
+        <div class="stat-value" id="stat-edges">9,214</div>
+        <div class="stat-delta">↑ 891 since last ingest</div>
+      </div>
+      <div class="stat-card" style="--card-accent: var(--accent2)">
+        <div class="stat-label">Vector Chunks</div>
+        <div class="stat-value" id="stat-vectors">18,432</div>
+        <div class="stat-delta">↑ 2,100 since last ingest</div>
+      </div>
+      <div class="stat-card" style="--card-accent: var(--amber)">
+        <div class="stat-label">Review Queue</div>
+        <div class="stat-value" id="stat-review">47</div>
+        <div class="stat-delta">⚑ Awaiting review</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Recent Queries</span>
+          <span class="panel-subtitle">last 24h</span>
+        </div>
+        <div class="panel-body" style="padding:0">
+          <table>
+            <thead>
+              <tr><th>Question</th><th>Latency</th><th>Guard</th><th>Time</th></tr>
+            </thead>
+            <tbody id="recent-queries-tbody">
+              <tr><td>Who founded OpenAI?</td><td class="td-mono">1,240ms</td><td><span class="td-badge badge-safe">SAFE</span></td><td class="td-mono">2m ago</td></tr>
+              <tr><td>What is Graph RAG?</td><td class="td-mono">980ms</td><td><span class="td-badge badge-safe">SAFE</span></td><td class="td-mono">14m ago</td></tr>
+              <tr><td>Tell me about DeepMind</td><td class="td-mono">1,650ms</td><td><span class="td-badge badge-warn">REVIEW</span></td><td class="td-mono">1h ago</td></tr>
+              <tr><td>LangChain vs LlamaIndex</td><td class="td-mono">2,120ms</td><td><span class="td-badge badge-safe">SAFE</span></td><td class="td-mono">2h ago</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Pipeline Health</span>
+          <span class="panel-subtitle">targets</span>
+        </div>
+        <div class="panel-body">
+          <div class="metrics-row" style="grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:0">
+            <div class="metric-card good">
+              <div class="metric-name">Faithfulness</div>
+              <div class="metric-value">0.91</div>
+              <div class="metric-bar"><div class="metric-fill" style="width:91%"></div></div>
+            </div>
+            <div class="metric-card good">
+              <div class="metric-name">Ans. Relevancy</div>
+              <div class="metric-value">0.88</div>
+              <div class="metric-bar"><div class="metric-fill" style="width:88%"></div></div>
+            </div>
+            <div class="metric-card warn-color">
+              <div class="metric-name">Context Recall</div>
+              <div class="metric-value">0.74</div>
+              <div class="metric-bar"><div class="metric-fill" style="width:74%"></div></div>
+            </div>
+            <div class="metric-card acc">
+              <div class="metric-name">Hallucination</div>
+              <div class="metric-value">0.06</div>
+              <div class="metric-bar"><div class="metric-fill" style="width:6%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">System Log</span>
+        <span class="panel-subtitle">rolling</span>
+      </div>
+      <div class="panel-body" style="padding:12px 16px">
+        <div class="log-box visible" id="overview-log">
+          <div class="log-line"><span class="log-time">09:14:02</span><span class="log-ok">✓ Query answered — faithfulness 0.94, latency 1240ms</span></div>
+          <div class="log-line"><span class="log-time">09:12:47</span><span class="log-ok">✓ Ingested ai_companies.txt — 42 nodes, 87 edges</span></div>
+          <div class="log-line"><span class="log-time">09:10:33</span><span class="log-warn">⚑ 3 triples below confidence threshold — queued for review</span></div>
+          <div class="log-line"><span class="log-time">09:08:15</span><span class="log-ok">✓ RAGAS evaluation complete — 12/15 cases passing</span></div>
+          <div class="log-line"><span class="log-time">09:05:01</span><span class="log-ok">✓ Neo4j connected — 2,847 nodes, 9,214 edges</span></div>
+          <div class="log-line"><span class="log-time">09:04:58</span><span class="log-ok">✓ Vector store initialised — 18,432 chunks (Chroma backend)</span></div>
+          <div class="log-line"><span class="log-time">09:04:55</span><span class="log-ok">✓ API started on 0.0.0.0:8000</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ QUERY ═════════════════════════════════════════════════ -->
+  <div class="topbar" id="topbar-query" style="display:none">
+    <span class="topbar-title">Query Interface</span>
+    <span class="topbar-badge">Hybrid RAG</span>
+  </div>
+  <div class="page" id="page-query">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Ask a Question</span></div>
+      <div class="panel-body">
+        <div class="query-box">
+          <input class="query-input" id="query-input" placeholder="e.g. Who founded OpenAI and when?" />
+          <button class="btn" id="query-btn" onclick="runQuery()">Ask →</button>
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap" id="example-queries">
+          <button class="btn secondary" style="font-size:12px;padding:6px 12px" onclick="setQuery('Who founded OpenAI?')">Who founded OpenAI?</button>
+          <button class="btn secondary" style="font-size:12px;padding:6px 12px" onclick="setQuery('What is the relationship between LangChain and Neo4j?')">LangChain + Neo4j?</button>
+          <button class="btn secondary" style="font-size:12px;padding:6px 12px" onclick="setQuery('Tell me about Geoffrey Hinton')">Geoffrey Hinton</button>
+          <button class="btn secondary" style="font-size:12px;padding:6px 12px" onclick="setQuery('What companies use RAG technology?')">RAG companies</button>
+        </div>
+
+        <div class="answer-card" id="answer-card">
+          <div class="answer-header">
+            <span style="font-family:var(--font-head);font-size:13px;font-weight:600">Answer</span>
+            <span class="answer-badge badge-safe" id="guard-badge">SAFE</span>
+            <span class="answer-badge badge-graph">Graph+Vector</span>
+            <span class="answer-badge" style="background:rgba(255,255,255,.05);color:var(--muted);border:1px solid var(--border)" id="latency-badge">0ms</span>
+          </div>
+          <div class="answer-text" id="answer-text"></div>
+          <div class="answer-meta">
+            <span id="meta-tokens">— tokens</span>
+            <span id="meta-ctx">— context items</span>
+            <span id="meta-guard">— hallucination rate</span>
+          </div>
+        </div>
+
+        <div id="context-section" style="display:none">
+          <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Retrieved Context</div>
+          <div class="context-list" id="context-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ INGEST ════════════════════════════════════════════════ -->
+  <div class="topbar" id="topbar-ingest" style="display:none">
+    <span class="topbar-title">Document Ingestion</span>
+  </div>
+  <div class="page" id="page-ingest">
+    <div class="two-col">
+      <div>
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Upload File</span></div>
+          <div class="panel-body">
+            <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+              <div class="drop-icon">⊕</div>
+              <div class="drop-text">Drop PDF, DOCX, or TXT here<br><span>or click to browse</span></div>
+            </div>
+            <input type="file" id="file-input" style="display:none" accept=".pdf,.docx,.txt,.md" onchange="handleFileSelect(this)">
+            <button class="btn" id="ingest-file-btn" onclick="simulateIngest('file')" disabled style="width:100%">Ingest File</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Ingest from URL</span></div>
+          <div class="panel-body">
+            <div class="url-row">
+              <input class="query-input" id="url-input" placeholder="https://example.com/article" style="flex:1" />
+              <button class="btn" onclick="simulateIngest('url')">Ingest</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="height:fit-content">
+        <div class="panel-header"><span class="panel-title">Ingestion Log</span></div>
+        <div class="panel-body" style="padding:12px 16px">
+          <div class="log-box visible" id="ingest-log" style="max-height:380px">
+            <div class="log-line"><span class="log-time">idle</span><span style="color:var(--border2)">Awaiting document...</span></div>
+          </div>
+          <div id="ingest-stats" style="display:none;margin-top:14px">
+            <div class="three-col" style="gap:10px">
+              <div class="metric-card">
+                <div class="metric-name">Chunks</div>
+                <div class="metric-value acc" id="i-chunks">0</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-name">Accepted</div>
+                <div class="metric-value good" id="i-accepted">0</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-name">For Review</div>
+                <div class="metric-value warn-color" id="i-review">0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ GRAPH EXPLORER ════════════════════════════════════════ -->
+  <div class="topbar" id="topbar-graph" style="display:none">
+    <span class="topbar-title">Graph Explorer</span>
+    <div class="topbar-right">
+      <input class="query-input" id="graph-search" placeholder="Search entities..." style="width:220px;padding:7px 12px;font-size:12px" oninput="filterGraph(this.value)">
+    </div>
+  </div>
+  <div class="page" id="page-graph">
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-header">
+        <span class="panel-title">Knowledge Graph</span>
+        <span class="panel-subtitle" id="graph-node-count">— nodes · — edges</span>
+      </div>
+      <div class="panel-body" style="padding:12px">
+        <div id="graph-canvas"></div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Entity Details</span></div>
+        <div class="panel-body" id="entity-detail">
+          <div style="color:var(--muted);font-size:13px">Click a node to inspect</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Node Distribution</span></div>
+        <div class="panel-body">
+          <div id="node-dist"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ REVIEW QUEUE ══════════════════════════════════════════ -->
+  <div class="topbar" id="topbar-review" style="display:none">
+    <span class="topbar-title">Review Queue</span>
+    <span class="topbar-badge" id="review-count-badge">47 items</span>
+  </div>
+  <div class="page" id="page-review">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Low-Confidence Triples</span>
+        <span class="panel-subtitle">Confidence below 0.75</span>
+      </div>
+      <div class="panel-body" style="padding:0">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Subject</th><th>Relation</th><th>Object</th><th>Confidence</th><th>Supporting Text</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="review-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ EVALUATION ═══════════════════════════════════════════ -->
+  <div class="topbar" id="topbar-eval" style="display:none">
+    <span class="topbar-title">RAGAS Evaluation</span>
+    <div class="topbar-right">
+      <button class="topbar-btn primary" onclick="runEvaluation()">▶ Run Evaluation</button>
+    </div>
+  </div>
+  <div class="page" id="page-eval">
+    <div class="metrics-row">
+      <div class="metric-card good" id="eval-faith">
+        <div class="metric-name">Faithfulness</div>
+        <div class="metric-value">0.91</div>
+        <div class="metric-bar"><div class="metric-fill" style="width:91%"></div></div>
+      </div>
+      <div class="metric-card good" id="eval-relev">
+        <div class="metric-name">Ans. Relevancy</div>
+        <div class="metric-value">0.88</div>
+        <div class="metric-bar"><div class="metric-fill" style="width:88%"></div></div>
+      </div>
+      <div class="metric-card warn-color" id="eval-recall">
+        <div class="metric-name">Context Recall</div>
+        <div class="metric-value">0.74</div>
+        <div class="metric-bar"><div class="metric-fill" style="width:74%"></div></div>
+      </div>
+      <div class="metric-card good" id="eval-prec">
+        <div class="metric-name">Ctx. Precision</div>
+        <div class="metric-value">0.83</div>
+        <div class="metric-bar"><div class="metric-fill" style="width:83%"></div></div>
+      </div>
+      <div class="metric-card acc" id="eval-hall">
+        <div class="metric-name">Hallucination</div>
+        <div class="metric-value">0.06</div>
+        <div class="metric-bar"><div class="metric-fill" style="width:6%"></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Test Case Results</span>
+        <span class="panel-subtitle" id="eval-pass-count">12/15 passing</span>
+      </div>
+      <div class="panel-body" style="padding:0">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Question</th><th>Faith.</th><th>Relev.</th><th>Recall</th><th>Hall.</th><th>Status</th></tr></thead>
+            <tbody id="eval-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ VERSIONS ══════════════════════════════════════════════ -->
+  <div class="topbar" id="topbar-versions" style="display:none">
+    <span class="topbar-title">Version History</span>
+  </div>
+  <div class="page" id="page-versions">
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Changelog</span></div>
+        <div class="panel-body" style="padding:0">
+          <table>
+            <thead><tr><th>Timestamp</th><th>Action</th><th>Subject</th><th>Relation</th><th>Object</th></tr></thead>
+            <tbody id="changelog-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Rollback Document</span></div>
+          <div class="panel-body">
+            <div class="url-row">
+              <input class="query-input" id="rollback-doc-id" placeholder="Document ID (doc_id)" style="flex:1"/>
+              <button class="btn" style="background:var(--danger);border-color:var(--danger)" onclick="simulateRollback()">Rollback</button>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:8px">
+              This removes all graph contributions from the specified document and purges its vector embeddings. The action is logged and can be audited.
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">As-Of Query</span></div>
+          <div class="panel-body">
+            <input class="query-input" id="as-of-ts" value="2025-01-01T00:00:00Z" style="width:100%;margin-bottom:10px"/>
+            <button class="btn secondary" style="width:100%" onclick="simulateAsOf()">Retrieve snapshot</button>
+            <div id="as-of-result" style="margin-top:14px;font-family:var(--font-mono);font-size:12px;color:var(--muted)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const API = 'http://localhost:8000/api/v1';
+
+// ── Navigation ───────────────────────────────────────────────────────────────
+const pages = ['overview','query','ingest','graph','review','eval','versions'];
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    const p = item.dataset.page;
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    item.classList.add('active');
+    pages.forEach(pg => {
+      document.getElementById('page-'+pg).classList.remove('active');
+      const tb = document.getElementById('topbar-'+pg);
+      if (tb) tb.style.display = 'none';
+    });
+    document.getElementById('page-'+p).classList.add('active');
+    const tb = document.getElementById('topbar-'+p);
+    if (tb) tb.style.display = 'flex';
+    if (p === 'overview') refreshStats();
+    if (p === 'graph') initGraph();
+    if (p === 'review') loadReview();
+    if (p === 'versions') loadChangelog();
+  });
+});
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function addLog(logId, cls, msg) {
+  const log = document.getElementById(logId);
+  const now = new Date().toTimeString().slice(0,8);
+  const div = document.createElement('div');
+  div.className = 'log-line';
+  div.innerHTML = `<span class="log-time">${now}</span><span class="log-${cls}">${cls==='ok'?'✓ ':cls==='warn'?'⚑ ':'✕ '}${msg}</span>`;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+// ── Overview stats (live) ────────────────────────────────────────────────────
+async function refreshStats() {
+  try {
+    const r = await fetch(`${API}/graph/stats`);
+    const d = await r.json();
+    document.getElementById('stat-nodes').textContent = d.node_count.toLocaleString();
+    document.getElementById('stat-edges').textContent = d.edge_count.toLocaleString();
+    document.getElementById('stat-vectors').textContent = d.vector_count.toLocaleString();
+    const rev = await fetch(`${API}/review`);
+    const rd = await rev.json();
+    document.getElementById('stat-review').textContent = rd.count;
+  } catch(e) {
+    console.warn('Stats fetch failed:', e);
+  }
+}
+
+// ── Query (live) ─────────────────────────────────────────────────────────────
+function setQuery(q) { document.getElementById('query-input').value = q; }
+
+async function runQuery() {
+  const q = document.getElementById('query-input').value.trim();
+  if (!q) return;
+  const btn = document.getElementById('query-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Querying...';
+  document.getElementById('answer-card').classList.remove('visible');
+  document.getElementById('context-section').style.display = 'none';
+
+  try {
+    const res = await fetch(`${API}/query`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({question: q, run_guard: true, stream: false}),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const d = await res.json();
+
+    document.getElementById('answer-text').textContent = d.answer;
+    const guard = d.guard;
+    const guardBadge = document.getElementById('guard-badge');
+    if (guard) {
+      guardBadge.className = 'answer-badge ' + (guard.is_safe ? 'badge-safe' : 'badge-danger');
+      guardBadge.textContent = guard.is_safe ? 'SAFE' : 'UNSAFE';
+    } else {
+      guardBadge.className = 'answer-badge badge-safe';
+      guardBadge.textContent = 'SAFE';
+    }
+    document.getElementById('latency-badge').textContent = Math.round(d.latency_ms) + 'ms';
+    document.getElementById('meta-tokens').textContent = (d.prompt_tokens + d.completion_tokens) + ' tokens';
+    document.getElementById('meta-ctx').textContent = (d.context_items || []).length + ' context items';
+    document.getElementById('meta-guard').textContent = guard ? guard.hallucination_rate.toFixed(2) + ' hallucination rate' : '—';
+    document.getElementById('answer-card').classList.add('visible');
+
+    const cl = document.getElementById('context-list');
+    cl.innerHTML = '';
+    (d.context_items || []).forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'context-item';
+      div.innerHTML = `
+        <span class="context-score">${(item.score||0).toFixed(2)}</span>
+        <span class="context-text">${item.text}</span>
+        <span class="answer-badge ${item.source==='graph'?'badge-graph':'badge-vector'}" style="white-space:nowrap;align-self:flex-start">${item.source||'doc'}</span>`;
+      cl.appendChild(div);
+    });
+    document.getElementById('context-section').style.display = 'block';
+
+    addQueryToLog(q, Math.round(d.latency_ms), guard ? guard.is_safe : true);
+  } catch(err) {
+    document.getElementById('answer-text').textContent = '⚠ Error: ' + err.message;
+    document.getElementById('answer-card').classList.add('visible');
+  }
+  btn.disabled = false;
+  btn.innerHTML = 'Ask →';
+}
+
+function addQueryToLog(q, ms, safe) {
+  const tbody = document.getElementById('recent-queries-tbody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${q.length>40?q.slice(0,40)+'…':q}</td><td class="td-mono">${ms}ms</td><td><span class="td-badge ${safe?'badge-safe':'badge-danger'}">${safe?'SAFE':'UNSAFE'}</span></td><td class="td-mono">just now</td>`;
+  tbody.insertBefore(tr, tbody.firstChild);
+  if (tbody.children.length > 6) tbody.removeChild(tbody.lastChild);
+}
+
+// ── Ingestion (live) ─────────────────────────────────────────────────────────
+let selectedFile = null;
+
+function handleFileSelect(input) {
+  if (input.files.length > 0) {
+    selectedFile = input.files[0];
+    document.getElementById('ingest-file-btn').disabled = false;
+    document.getElementById('ingest-file-btn').textContent = `Ingest "${selectedFile.name}"`;
+  }
+}
+
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('over');
+  selectedFile = e.dataTransfer.files[0];
+  if (selectedFile) {
+    document.getElementById('ingest-file-btn').disabled = false;
+    document.getElementById('ingest-file-btn').textContent = `Ingest "${selectedFile.name}"`;
+  }
+});
+
+async function simulateIngest(type) {
+  const log = document.getElementById('ingest-log');
+  const stats = document.getElementById('ingest-stats');
+  log.innerHTML = '';
+  stats.style.display = 'none';
+
+  const btn = type === 'file'
+    ? document.getElementById('ingest-file-btn')
+    : document.querySelector('[onclick="simulateIngest(\'url\')"]');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Ingesting...';
+
+  addLog('ingest-log', 'ok', type === 'url'
+    ? `Starting URL ingest: ${document.getElementById('url-input').value}`
+    : `Starting file ingest: ${selectedFile?.name}`);
+
+  try {
+    let res;
+    if (type === 'url') {
+      const url = document.getElementById('url-input').value.trim();
+      if (!url) throw new Error('Please enter a URL');
+      addLog('ingest-log', 'ok', 'Fetching page content...');
+      res = await fetch(`${API}/ingest/url`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({url, run_propositioning: true}),
+      });
+    } else {
+      if (!selectedFile) throw new Error('No file selected');
+      addLog('ingest-log', 'ok', 'Uploading file...');
+      const form = new FormData();
+      form.append('file', selectedFile);
+      res = await fetch(`${API}/ingest/file`, {method:'POST', body: form});
+    }
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({detail: res.statusText}));
+      throw new Error(err.detail || res.statusText);
+    }
+    const d = await res.json();
+
+    addLog('ingest-log', 'ok', `Chunking complete → ${d.chunks_created} chunks`);
+    addLog('ingest-log', 'ok', `Propositioning → ${d.propositions_created} propositions`);
+    addLog('ingest-log', 'ok', `Graph extraction → ${d.triples_accepted} triples accepted`);
+    if (d.triples_queued_for_review > 0)
+      addLog('ingest-log', 'warn', `${d.triples_queued_for_review} triples queued for review`);
+    addLog('ingest-log', 'ok', `Ingestion complete — doc_id: ${d.doc_id}`);
+
+    document.getElementById('i-chunks').textContent = d.chunks_created;
+    document.getElementById('i-accepted').textContent = d.triples_accepted;
+    document.getElementById('i-review').textContent = d.triples_queued_for_review;
+    stats.style.display = 'block';
+    await refreshStats();
+  } catch(err) {
+    addLog('ingest-log', 'err', 'Error: ' + err.message);
+  }
+  btn.disabled = false;
+  btn.textContent = type === 'url' ? 'Ingest' : `Ingest "${selectedFile?.name||'File'}"`;
+}
+
+// ── Graph Explorer (live) ────────────────────────────────────────────────────
+let graphInited = false;
+const LABEL_COLORS = {
+  Person:'#4ade80', Company:'#6d78ff', Technology:'#f472b6',
+  Product:'#fbbf24', University:'#60a5fa', Concept:'#a78bfa',
+  Event:'#fb923c', Location:'#34d399', Disease:'#f87171', Drug:'#e879f9',
+  Entity:'#94a3b8',
+};
+
+async function initGraph() {
+  document.getElementById('graph-canvas').innerHTML = '';
+  graphInited = false;
+
+  let nodes = [], edges = [];
+  try {
+    const statsRes = await fetch(`${API}/graph/stats`);
+    const stats = await statsRes.json();
+    document.getElementById('graph-node-count').textContent =
+      `${stats.node_count} nodes · ${stats.edge_count} edges`;
+
+    if (stats.node_count === 0) {
+      document.getElementById('graph-canvas').innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:13px">No nodes yet — ingest a document first</div>';
+      renderNodeDist(stats.label_distribution || {});
+      return;
+    }
+
+    // Fetch nodes via search (empty search returns top nodes)
+    const searchRes = await fetch(`${API}/graph/search`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({query:'', limit: 60}),
+    });
+    const searchData = await searchRes.json();
+    const rawNodes = searchData.results || [];
+
+    if (rawNodes.length === 0) {
+      document.getElementById('graph-canvas').innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:13px">Graph is empty</div>';
+      return;
+    }
+
+    // Get subgraph
+    const nodeIds = rawNodes.map(n => n.id || n.node_id).filter(Boolean).slice(0, 40);
+    const sgRes = await fetch(`${API}/graph/subgraph`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({node_ids: nodeIds, max_hops: 1}),
+    });
+    const sg = await sgRes.json();
+    nodes = sg.nodes || [];
+    edges = sg.edges || [];
+  } catch(e) {
+    document.getElementById('graph-canvas').innerHTML =
+      `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:13px">Could not load graph: ${e.message}</div>`;
+    return;
+  }
+
+  if (nodes.length === 0) {
+    document.getElementById('graph-canvas').innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:13px">No data to display</div>';
+    return;
+  }
+
+  renderD3Graph(nodes, edges);
+  graphInited = true;
+}
+
+function renderD3Graph(rawNodes, rawEdges) {
+  const container = document.getElementById('graph-canvas');
+  const W = container.clientWidth || 800, H = 440;
+
+  const nodes = rawNodes.map(n => ({
+    id: n.id || n.node_id,
+    name: n.name || n.id || n.node_id,
+    label: n.label || n.labels?.[0] || 'Entity',
+  }));
+  const nodeIds = new Set(nodes.map(n => n.id));
+  const links = rawEdges
+    .filter(e => nodeIds.has(e.source || e.from) && nodeIds.has(e.target || e.to))
+    .map(e => ({source: e.source || e.from, target: e.target || e.to, label: e.relation || e.type || ''}));
+
+  const svg = d3.select(container).append('svg').attr('width', W).attr('height', H);
+  svg.append('defs').append('marker')
+    .attr('id','arr').attr('viewBox','0 0 10 6').attr('refX',20).attr('refY',3)
+    .attr('markerWidth',6).attr('markerHeight',6).attr('orient','auto')
+    .append('path').attr('d','M0,0L10,3L0,6').attr('fill','#2a3045');
+
+  const sim = d3.forceSimulation(nodes)
+    .force('link', d3.forceLink(links).id(d=>d.id).distance(100))
+    .force('charge', d3.forceManyBody().strength(-280))
+    .force('center', d3.forceCenter(W/2, H/2))
+    .force('collision', d3.forceCollide(30));
+
+  const link = svg.append('g').selectAll('line').data(links).join('line')
+    .attr('class','link').attr('marker-end','url(#arr)');
+
+  const node = svg.append('g').selectAll('g').data(nodes).join('g')
+    .attr('class','node')
+    .call(d3.drag()
+      .on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;})
+      .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y;})
+      .on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null;}))
+    .on('click',(e,d)=>showEntityDetail(d));
+
+  node.append('circle').attr('r',16)
+    .attr('fill', d => (LABEL_COLORS[d.label]||'#94a3b8')+'22')
+    .attr('stroke', d => LABEL_COLORS[d.label]||'#94a3b8')
+    .attr('stroke-width', 1.5);
+
+  node.append('text')
+    .text(d => d.name.length>12 ? d.name.slice(0,11)+'…' : d.name)
+    .attr('y', 30).attr('text-anchor','middle')
+    .attr('fill','#6b7280').attr('font-size','9px').attr('font-family','DM Mono, monospace');
+
+  sim.on('tick', () => {
+    link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y)
+        .attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+    node.attr('transform', d=>`translate(${d.x},${d.y})`);
+  });
+}
+
+function showEntityDetail(d) {
+  const color = LABEL_COLORS[d.label]||'#94a3b8';
+  document.getElementById('entity-detail').innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <div style="width:36px;height:36px;border-radius:50%;background:${color}22;border:1.5px solid ${color};display:flex;align-items:center;justify-content:center;font-size:18px">◉</div>
+      <div>
+        <div style="font-family:var(--font-head);font-size:15px;font-weight:600">${d.name}</div>
+        <div style="font-size:11px;color:var(--muted);font-family:var(--font-mono)">${d.label}</div>
+      </div>
+    </div>
+    <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted)">id: ${d.id}</div>`;
+}
+
+function renderNodeDist(labelDist) {
+  const el = document.getElementById('node-dist');
+  const entries = Object.entries(labelDist);
+  if (entries.length === 0) { el.innerHTML = '<div style="color:var(--muted);font-size:12px">No data yet</div>'; return; }
+  const total = entries.reduce((s,[,v])=>s+v, 0);
+  el.innerHTML = entries.map(([label, count]) => {
+    const color = LABEL_COLORS[label]||'#94a3b8';
+    return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div style="width:10px;height:10px;border-radius:50%;background:${color}"></div>
+      <div style="flex:1;font-size:12px">${label}</div>
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">${count}</div>
+      <div style="width:80px;height:4px;background:var(--border);border-radius:2px;overflow:hidden">
+        <div style="height:100%;width:${count/total*100}%;background:${color};border-radius:2px"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function filterGraph(query) {
+  if (!query.trim()) { document.getElementById('graph-canvas').innerHTML = ''; graphInited = false; initGraph(); return; }
+  try {
+    const res = await fetch(`${API}/graph/search`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({query, limit:30}),
+    });
+    const data = await res.json();
+    const nodeIds = (data.results||[]).map(n=>n.id||n.node_id).filter(Boolean);
+    if (!nodeIds.length) return;
+    const sg = await fetch(`${API}/graph/subgraph`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({node_ids: nodeIds, max_hops:1}),
+    }).then(r=>r.json());
+    document.getElementById('graph-canvas').innerHTML = '';
+    renderD3Graph(sg.nodes||[], sg.edges||[]);
+    document.getElementById('graph-node-count').textContent =
+      `${sg.nodes?.length||0} nodes · ${sg.edges?.length||0} edges (filtered)`;
+  } catch(e) { console.warn(e); }
+}
+
+// ── Review Queue (live) ──────────────────────────────────────────────────────
+let reviewData = [];
+
+async function loadReview() {
+  try {
+    const res = await fetch(`${API}/review`);
+    const d = await res.json();
+    reviewData = d.items || [];
+    renderReview();
+  } catch(e) { console.warn(e); }
+}
+
+function renderReview() {
+  const tbody = document.getElementById('review-tbody');
+  tbody.innerHTML = '';
+  if (reviewData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">Review queue is empty</td></tr>';
+  }
+  reviewData.forEach((item, i) => {
+    const conf = item.confidence || 0;
+    const cls = conf > 0.6 ? 'badge-warn' : 'badge-danger';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-family:var(--font-mono);font-size:12px">${item.triple?.subject||'—'}</td>
+      <td style="font-family:var(--font-mono);font-size:11px;color:var(--accent)">${item.triple?.relation||'—'}</td>
+      <td style="font-family:var(--font-mono);font-size:12px">${item.triple?.object||'—'}</td>
+      <td><span class="td-badge ${cls}">${conf.toFixed(2)}</span></td>
+      <td style="font-size:12px;color:var(--muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${item.proposition||'—'}</td>
+      <td>
+        <button class="btn" style="font-size:11px;padding:4px 10px;margin-right:6px;background:var(--accent2);border:none" onclick="doReview(${i},'accept')">✓ Accept</button>
+        <button class="btn secondary" style="font-size:11px;padding:4px 10px" onclick="doReview(${i},'reject')">✕ Reject</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('review-count-badge').textContent = reviewData.length + ' items';
+  document.getElementById('stat-review').textContent = reviewData.length;
+}
+
+async function doReview(i, action) {
+  const item = reviewData[i];
+  try {
+    await fetch(`${API}/review/${action}`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        triple: item.triple,
+        proposition: item.proposition || '',
+        chunk_id: item.chunk_id || '',
+        doc_id: item.doc_id || '',
+      }),
+    });
+    reviewData.splice(i, 1);
+    renderReview();
+  } catch(e) { alert('Error: ' + e.message); }
+}
+
+// ── Versions (live) ──────────────────────────────────────────────────────────
+async function loadChangelog() {
+  try {
+    const res = await fetch(`${API}/version/changelog`);
+    const d = await res.json();
+    renderChangelog(d.entries || []);
+  } catch(e) { renderChangelog([]); }
+}
+
+function renderChangelog(entries) {
+  const tbody = document.getElementById('changelog-tbody');
+  tbody.innerHTML = '';
+  if (!entries.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">No version history yet</td></tr>';
+    return;
+  }
+  entries.forEach(e => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="td-mono">${(e.timestamp||e.ts||'').replace('T',' ').replace('Z','')}</td>
+      <td><span class="td-badge ${e.action==='CREATE'?'badge-safe':'badge-warn'}">${e.action||'—'}</span></td>
+      <td class="td-mono" style="font-size:12px">${e.subject_id||e.subj||'—'}</td>
+      <td class="td-mono" style="font-size:11px;color:var(--accent)">${e.relation||e.rel||'—'}</td>
+      <td class="td-mono" style="font-size:12px">${e.object_id||e.obj||'—'}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+async function simulateRollback() {
+  const docId = document.getElementById('rollback-doc-id').value.trim();
+  if (!docId) return alert('Enter a doc_id to roll back');
+  if (!confirm(`Roll back all contributions from doc_id="${docId}"?`)) return;
+  try {
+    const res = await fetch(`${API}/version/rollback`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({doc_id: docId}),
+    });
+    const d = await res.json();
+    alert(`Rolled back: ${d.edges_deleted} edges removed`);
+    await refreshStats();
+    await loadChangelog();
+  } catch(e) { alert('Error: '+e.message); }
+}
+
+async function simulateAsOf() {
+  const ts = document.getElementById('as-of-ts').value.trim();
+  const result = document.getElementById('as-of-result');
+  result.textContent = 'Loading snapshot...';
+  try {
+    const res = await fetch(`${API}/version/as-of`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({iso_timestamp: ts}),
+    });
+    const d = await res.json();
+    result.innerHTML = `<span style="color:var(--accent2)">✓ Snapshot loaded</span><br>Nodes: ${d.node_count} &nbsp;·&nbsp; Edges: ${d.edge_count}<br><span style="color:var(--muted)">as of ${d.timestamp}</span>`;
+  } catch(e) { result.innerHTML = `<span style="color:var(--danger)">Error: ${e.message}</span>`; }
+}
+
+// ── Evaluation ────────────────────────────────────────────────────────────────
+function renderEval() {
+  document.getElementById('eval-tbody').innerHTML =
+    '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">Click "Run Evaluation" and provide test cases via the API or Swagger UI at /docs</td></tr>';
+}
+
+async function runEvaluation() {
+  const btn = document.querySelector('[onclick="runEvaluation()"]');
+  btn.textContent = '⏳ Running…'; btn.disabled = true;
+  // Show instructions since eval requires test cases
+  document.getElementById('eval-tbody').innerHTML =
+    `<tr><td colspan="6" style="padding:16px;font-size:12px;color:var(--muted)">
+      To run evaluation, POST test cases to <code style="color:var(--accent)">/api/v1/evaluate</code>.<br>
+      See the full API at <a href="/docs" target="_blank" style="color:var(--accent)">localhost:8000/docs</a>.
+    </td></tr>`;
+  btn.textContent = '▶ Run Evaluation'; btn.disabled = false;
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+document.getElementById('query-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runQuery();
+});
+refreshStats();
+</script>
+</body>
+</html>

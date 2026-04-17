@@ -1,0 +1,33 @@
+Artificial Intelligence and Modern Technology Companies
+
+OpenAI was founded in 2015 by Sam Altman, Elon Musk, Greg Brockman, Ilya Sutskever, and others. The organization was established as a non-profit AI research company with the goal of ensuring that artificial general intelligence benefits all of humanity. OpenAI is headquartered in San Francisco, California.
+
+Sam Altman serves as the CEO of OpenAI. He previously served as the president of Y Combinator, a prominent startup accelerator based in Silicon Valley. Y Combinator has funded over 3,000 startups, including Dropbox, Airbnb, and Reddit.
+
+OpenAI developed GPT-4, which is a large language model capable of generating human-like text. GPT-4 is used in ChatGPT, a conversational AI product launched in November 2022. ChatGPT reached one million users within five days of its launch.
+
+Anthropic is an AI safety company founded in 2021 by Dario Amodei and Daniela Amodei, along with several other former OpenAI researchers. Anthropic developed Claude, an AI assistant focused on being helpful, harmless, and honest. Anthropic is headquartered in San Francisco, California.
+
+Dario Amodei is the CEO of Anthropic. He previously worked as VP of Research at OpenAI. Daniela Amodei is the President of Anthropic. She previously served as VP of Operations at OpenAI.
+
+Google DeepMind is an AI research laboratory owned by Alphabet Inc. DeepMind was originally founded in London in 2010 by Demis Hassabis, Shane Legg, and Mustafa Suleyman. Google acquired DeepMind in 2014 for approximately 500 million dollars. DeepMind developed AlphaGo, which defeated world champion Go player Lee Sedol in 2016.
+
+Demis Hassabis is the CEO of Google DeepMind. He studied computer science at Cambridge University. Hassabis is also a former child chess prodigy who achieved the rank of chess master at age 13.
+
+Meta AI is the artificial intelligence research division of Meta Platforms, formerly known as Facebook. Yann LeCun is the Chief AI Scientist at Meta. LeCun is a pioneer of deep learning and convolutional neural networks. He received the Turing Award in 2018, along with Geoffrey Hinton and Yoshua Bengio, for their contributions to deep learning.
+
+Geoffrey Hinton worked at Google Brain for over a decade before leaving in 2023. Hinton studied psychology and artificial intelligence at the University of Edinburgh. He is often called the "godfather of deep learning." Hinton expressed concerns about the existential risks posed by artificial general intelligence after leaving Google.
+
+Nvidia is a technology company that produces graphics processing units (GPUs) widely used for AI training. Jensen Huang co-founded Nvidia in 1993 and serves as its CEO. Nvidia's H100 GPU is the most widely used chip for training large language models. The H100 is based on the Hopper architecture developed by Nvidia.
+
+Microsoft invested 13 billion dollars in OpenAI and integrated OpenAI's technology into its products, including the Bing search engine and Microsoft 365 Copilot. Satya Nadella is the CEO of Microsoft. He joined Microsoft in 1992 and became CEO in 2014.
+
+LangChain is an open-source framework developed by Harrison Chase for building applications powered by large language models. LangChain enables developers to chain together LLM calls and connect them to external tools and data sources. LangChain raised 25 million dollars in a Series A funding round led by Benchmark.
+
+Neo4j is a graph database management system developed by Neo Technology, founded by Emil Eifrem in 2007. Neo4j uses a native graph storage model with nodes and relationships. It is widely used for knowledge graphs, fraud detection, and recommendation systems. Neo4j is headquartered in San Mateo, California.
+
+Vector databases such as Pinecone, Weaviate, and Chroma are used to store and query high-dimensional embeddings. Pinecone was founded in 2019 by Edo Liberty and is headquartered in New York. Weaviate is an open-source vector database developed by SeMI Technologies, founded by Bob van Luijt in Amsterdam.
+
+Retrieval-Augmented Generation (RAG) is a technique that combines information retrieval with text generation. RAG was first proposed by researchers at Facebook AI Research (now Meta AI) in a 2020 paper titled "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks." The technique grounds language model outputs in factual retrieved documents, reducing hallucinations.
+
+Knowledge graphs represent information as networks of entities and relationships. Google's Knowledge Graph was launched in 2012 and contains over 500 billion facts about 5 billion entities. Wikidata is a free, open knowledge graph maintained by the Wikimedia Foundation with over 100 million items.
